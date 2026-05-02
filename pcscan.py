@@ -5,6 +5,7 @@
 基于Python+Tkinter实现
 """
 
+import os
 import tkinter as tk
 from tkinter import ttk, messagebox
 import socket
@@ -147,8 +148,10 @@ class PCScanApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("局域网存活主机扫描工具")
-        self.root.geometry("700x500")
+        self.root.geometry("800x600")
         self.root.resizable(True, True)
+        
+        self._setup_styles()
         
         self.network_utils = NetworkUtils()
         self.scanning = False
@@ -156,6 +159,29 @@ class PCScanApp:
         
         self._setup_ui()
         self._load_network_info()
+    
+    def _setup_styles(self):
+        """设置界面样式和字体大小"""
+        style = ttk.Style()
+        
+        default_font_size = 11
+        tree_font_size = 10
+        
+        style.configure('.', font=('Microsoft YaHei UI', default_font_size))
+        
+        style.configure('TLabel', font=('Microsoft YaHei UI', default_font_size))
+        style.configure('TButton', font=('Microsoft YaHei UI', default_font_size))
+        style.configure('TEntry', font=('Microsoft YaHei UI', default_font_size))
+        style.configure('TSpinbox', font=('Microsoft YaHei UI', default_font_size))
+        style.configure('TFrame', font=('Microsoft YaHei UI', default_font_size))
+        style.configure('TLabelFrame', font=('Microsoft YaHei UI', default_font_size, 'bold'))
+        style.configure('TProgressbar', font=('Microsoft YaHei UI', default_font_size))
+        
+        style.configure('Treeview', 
+                       font=('Microsoft YaHei UI', tree_font_size),
+                       rowheight=28)
+        style.configure('Treeview.Heading', 
+                       font=('Microsoft YaHei UI', default_font_size, 'bold'))
     
     def _setup_ui(self):
         """设置用户界面"""
@@ -228,14 +254,20 @@ class PCScanApp:
         self.result_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
         
-        bottom_frame = ttk.Frame(main_frame)
+        bottom_frame = ttk.Frame(main_frame, padding="5")
         bottom_frame.pack(fill=tk.X, pady=(10, 0))
         
         self.result_count_var = tk.StringVar(value="扫描结果: 0 台主机在线")
-        ttk.Label(bottom_frame, textvariable=self.result_count_var).pack(side=tk.LEFT)
+        ttk.Label(bottom_frame, textvariable=self.result_count_var, font=('Microsoft YaHei UI', 10)).pack(side=tk.LEFT)
         
-        ttk.Button(bottom_frame, text="导出结果", command=self._export_results).pack(side=tk.RIGHT, padx=(10, 0))
-        ttk.Button(bottom_frame, text="清空列表", command=self._clear_results).pack(side=tk.RIGHT)
+        button_frame = ttk.Frame(bottom_frame)
+        button_frame.pack(side=tk.RIGHT)
+        
+        self.clear_button = ttk.Button(button_frame, text="清空列表", command=self._clear_results, width=10)
+        self.clear_button.pack(side=tk.LEFT, padx=(0, 10))
+        
+        self.export_button = ttk.Button(button_frame, text="导出结果", command=self._export_results, width=10)
+        self.export_button.pack(side=tk.LEFT)
     
     def _load_network_info(self):
         """加载网络信息"""
@@ -335,6 +367,23 @@ class PCScanApp:
         self.result_count_var.set("扫描结果: 0 台主机在线")
         self.progress_var.set(0)
     
+    def _get_default_save_path(self):
+        """获取默认保存路径（用户文档目录）"""
+        try:
+            if 'USERPROFILE' in os.environ:
+                documents_path = os.path.join(os.environ['USERPROFILE'], 'Documents')
+                if os.path.exists(documents_path):
+                    return documents_path
+            
+            if 'HOME' in os.environ:
+                documents_path = os.path.join(os.environ['HOME'], 'Documents')
+                if os.path.exists(documents_path):
+                    return documents_path
+            
+            return os.path.expanduser('~')
+        except Exception:
+            return os.path.expanduser('~')
+    
     def _export_results(self):
         """导出扫描结果"""
         items = self.result_tree.get_children()
@@ -344,13 +393,21 @@ class PCScanApp:
         
         try:
             from tkinter import filedialog
+            
+            default_path = self._get_default_save_path()
+            
             filename = filedialog.asksaveasfilename(
                 defaultextension=".txt",
                 filetypes=[("文本文件", "*.txt"), ("所有文件", "*.*")],
-                initialfile="scan_results.txt"
+                initialfile=f"scan_results_{time.strftime('%Y%m%d_%H%M%S')}.txt",
+                initialdir=default_path,
+                title="保存扫描结果"
             )
             
-            if filename:
+            if not filename:
+                return
+            
+            try:
                 with open(filename, 'w', encoding='utf-8') as f:
                     f.write("局域网扫描结果\n")
                     f.write("=" * 50 + "\n")
@@ -365,10 +422,29 @@ class PCScanApp:
                         values = self.result_tree.item(item, 'values')
                         f.write(f"{values[0]:<20} {values[1]:<20} {values[2]:<15}\n")
                 
-                messagebox.showinfo("成功", f"结果已导出到: {filename}")
+                messagebox.showinfo("成功", f"结果已成功导出到:\n{filename}")
+                
+            except PermissionError:
+                messagebox.showerror(
+                    "权限错误", 
+                    f"无法保存到该位置，可能需要管理员权限。\n\n"
+                    f"建议保存到以下位置：\n"
+                    f"• 桌面\n"
+                    f"• 文档文件夹\n"
+                    f"• 用户主目录\n\n"
+                    f"当前尝试的路径: {filename}"
+                )
+            except IsADirectoryError:
+                messagebox.showerror("错误", "选择的路径是一个目录，请选择一个文件名。")
+            except OSError as e:
+                messagebox.showerror("系统错误", f"保存文件时发生系统错误:\n{str(e)}")
+            except UnicodeEncodeError:
+                messagebox.showerror("编码错误", "文件编码失败，请尝试使用其他文件名。")
+            except Exception as e:
+                messagebox.showerror("导出失败", f"保存文件时发生未知错误:\n{str(e)}")
         
         except Exception as e:
-            messagebox.showerror("错误", f"导出失败: {str(e)}")
+            messagebox.showerror("错误", f"导出过程中发生错误: {str(e)}")
 
 
 def main():
