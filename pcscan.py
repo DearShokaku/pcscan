@@ -148,7 +148,8 @@ class PCScanApp:
     def __init__(self, root: tk.Tk):
         self.root = root
         self.root.title("局域网存活主机扫描工具")
-        self.root.geometry("800x600")
+        self.root.geometry("900x700")
+        self.root.minsize(850, 600)
         self.root.resizable(True, True)
         
         self._setup_styles()
@@ -179,74 +180,93 @@ class PCScanApp:
         
         style.configure('Treeview', 
                        font=('Microsoft YaHei UI', tree_font_size),
-                       rowheight=28)
+                       rowheight=32)
         style.configure('Treeview.Heading', 
                        font=('Microsoft YaHei UI', default_font_size, 'bold'))
     
     def _setup_ui(self):
         """设置用户界面"""
-        main_frame = ttk.Frame(self.root, padding="10")
+        main_frame = ttk.Frame(self.root, padding="15")
         main_frame.pack(fill=tk.BOTH, expand=True)
         
-        info_frame = ttk.LabelFrame(main_frame, text="网络信息", padding="10")
-        info_frame.pack(fill=tk.X, pady=(0, 10))
+        info_frame = ttk.LabelFrame(main_frame, text="网络信息", padding="15")
+        info_frame.pack(fill=tk.X, pady=(0, 15))
         
         ip_frame = ttk.Frame(info_frame)
         ip_frame.pack(fill=tk.X)
         
-        ttk.Label(ip_frame, text="本机IP地址:").pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(ip_frame, text="本机IP地址:").pack(side=tk.LEFT, padx=(0, 8))
         self.local_ip_var = tk.StringVar()
-        self.local_ip_entry = ttk.Entry(ip_frame, textvariable=self.local_ip_var, width=15, state='readonly')
-        self.local_ip_entry.pack(side=tk.LEFT, padx=(0, 20))
+        self.local_ip_entry = ttk.Entry(ip_frame, textvariable=self.local_ip_var, width=18, state='readonly', 
+                                         font=('Microsoft YaHei UI', 11))
+        self.local_ip_entry.pack(side=tk.LEFT, padx=(0, 30))
         
-        ttk.Label(ip_frame, text="子网掩码:").pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(ip_frame, text="子网掩码:").pack(side=tk.LEFT, padx=(0, 8))
         self.subnet_mask_var = tk.StringVar()
-        self.subnet_mask_entry = ttk.Entry(ip_frame, textvariable=self.subnet_mask_var, width=15, state='readonly')
-        self.subnet_mask_entry.pack(side=tk.LEFT, padx=(0, 20))
+        self.subnet_mask_entry = ttk.Entry(ip_frame, textvariable=self.subnet_mask_var, width=18, state='readonly',
+                                            font=('Microsoft YaHei UI', 11))
+        self.subnet_mask_entry.pack(side=tk.LEFT, padx=(0, 30))
         
-        ttk.Label(ip_frame, text="网络段:").pack(side=tk.LEFT, padx=(0, 5))
+        ttk.Label(ip_frame, text="网络段:").pack(side=tk.LEFT, padx=(0, 8))
         self.network_var = tk.StringVar()
-        self.network_entry = ttk.Entry(ip_frame, textvariable=self.network_var, width=15, state='readonly')
+        self.network_entry = ttk.Entry(ip_frame, textvariable=self.network_var, width=18, state='readonly',
+                                       font=('Microsoft YaHei UI', 11))
         self.network_entry.pack(side=tk.LEFT)
         
-        control_frame = ttk.Frame(main_frame)
-        control_frame.pack(fill=tk.X, pady=(0, 10))
+        control_frame = ttk.LabelFrame(main_frame, text="扫描控制", padding="15")
+        control_frame.pack(fill=tk.X, pady=(0, 15))
         
-        self.scan_button = ttk.Button(control_frame, text="一键扫描", command=self._start_scan)
-        self.scan_button.pack(side=tk.LEFT, padx=(0, 10))
+        control_frame.columnconfigure(0, weight=0)
+        control_frame.columnconfigure(1, weight=0)
+        control_frame.columnconfigure(2, weight=0)
+        control_frame.columnconfigure(3, weight=1)
+        control_frame.columnconfigure(4, weight=0)
         
-        self.stop_button = ttk.Button(control_frame, text="停止扫描", command=self._stop_scan, state=tk.DISABLED)
-        self.stop_button.pack(side=tk.LEFT, padx=(0, 10))
+        button_row_frame = ttk.Frame(control_frame)
+        button_row_frame.pack(fill=tk.X, pady=(0, 10))
         
-        ttk.Label(control_frame, text="线程数:").pack(side=tk.LEFT, padx=(0, 5))
+        self.scan_button = ttk.Button(button_row_frame, text="一键扫描", command=self._start_scan, width=12)
+        self.scan_button.pack(side=tk.LEFT, padx=(0, 15))
+        
+        self.stop_button = ttk.Button(button_row_frame, text="停止扫描", command=self._stop_scan, state=tk.DISABLED, width=12)
+        self.stop_button.pack(side=tk.LEFT, padx=(0, 30))
+        
+        ttk.Label(button_row_frame, text="并发线程数:").pack(side=tk.LEFT, padx=(0, 8))
         self.thread_count_var = tk.StringVar(value="50")
-        self.thread_spinbox = ttk.Spinbox(control_frame, from_=10, to=200, increment=10, 
-                                             textvariable=self.thread_count_var, width=8)
-        self.thread_spinbox.pack(side=tk.LEFT, padx=(0, 20))
+        self.thread_spinbox = ttk.Spinbox(button_row_frame, from_=10, to=200, increment=10, 
+                                             textvariable=self.thread_count_var, width=10,
+                                             font=('Microsoft YaHei UI', 11))
+        self.thread_spinbox.pack(side=tk.LEFT)
+        
+        progress_row_frame = ttk.Frame(control_frame)
+        progress_row_frame.pack(fill=tk.X)
+        
+        ttk.Label(progress_row_frame, text="扫描进度:").pack(side=tk.LEFT, padx=(0, 10))
         
         self.progress_var = tk.DoubleVar()
-        self.progress_bar = ttk.Progressbar(control_frame, variable=self.progress_var, maximum=100, length=200)
-        self.progress_bar.pack(side=tk.LEFT, padx=(0, 10))
+        self.progress_bar = ttk.Progressbar(progress_row_frame, variable=self.progress_var, maximum=100, length=400)
+        self.progress_bar.pack(side=tk.LEFT, padx=(0, 20), fill=tk.X, expand=True)
         
         self.status_var = tk.StringVar(value="就绪")
-        self.status_label = ttk.Label(control_frame, textvariable=self.status_var)
-        self.status_label.pack(side=tk.LEFT)
+        self.status_label = ttk.Label(progress_row_frame, textvariable=self.status_var, 
+                                       font=('Microsoft YaHei UI', 10, 'bold'))
+        self.status_label.pack(side=tk.RIGHT)
         
-        result_frame = ttk.LabelFrame(main_frame, text="扫描结果", padding="5")
-        result_frame.pack(fill=tk.BOTH, expand=True)
+        result_frame = ttk.LabelFrame(main_frame, text="扫描结果", padding="10")
+        result_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 15))
         
         columns = ("ip", "mac", "delay", "status")
-        self.result_tree = ttk.Treeview(result_frame, columns=columns, show="headings", height=15)
+        self.result_tree = ttk.Treeview(result_frame, columns=columns, show="headings", height=18)
         
         self.result_tree.heading("ip", text="IP地址")
         self.result_tree.heading("mac", text="MAC地址")
         self.result_tree.heading("delay", text="响应延迟(ms)")
         self.result_tree.heading("status", text="状态")
         
-        self.result_tree.column("ip", width=150, anchor=tk.W)
-        self.result_tree.column("mac", width=150, anchor=tk.W)
-        self.result_tree.column("delay", width=120, anchor=tk.CENTER)
-        self.result_tree.column("status", width=100, anchor=tk.CENTER)
+        self.result_tree.column("ip", width=180, minwidth=150, anchor=tk.W)
+        self.result_tree.column("mac", width=180, minwidth=150, anchor=tk.W)
+        self.result_tree.column("delay", width=140, minwidth=100, anchor=tk.CENTER)
+        self.result_tree.column("status", width=100, minwidth=80, anchor=tk.CENTER)
         
         scrollbar_y = ttk.Scrollbar(result_frame, orient=tk.VERTICAL, command=self.result_tree.yview)
         self.result_tree.configure(yscrollcommand=scrollbar_y.set)
@@ -254,19 +274,21 @@ class PCScanApp:
         self.result_tree.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
         scrollbar_y.pack(side=tk.RIGHT, fill=tk.Y)
         
-        bottom_frame = ttk.Frame(main_frame, padding="5")
-        bottom_frame.pack(fill=tk.X, pady=(10, 0))
+        bottom_frame = ttk.Frame(main_frame)
+        bottom_frame.pack(fill=tk.X)
         
         self.result_count_var = tk.StringVar(value="扫描结果: 0 台主机在线")
-        ttk.Label(bottom_frame, textvariable=self.result_count_var, font=('Microsoft YaHei UI', 10)).pack(side=tk.LEFT)
+        count_label = ttk.Label(bottom_frame, textvariable=self.result_count_var, 
+                                font=('Microsoft YaHei UI', 11, 'bold'))
+        count_label.pack(side=tk.LEFT)
         
         button_frame = ttk.Frame(bottom_frame)
         button_frame.pack(side=tk.RIGHT)
         
-        self.clear_button = ttk.Button(button_frame, text="清空列表", command=self._clear_results, width=10)
-        self.clear_button.pack(side=tk.LEFT, padx=(0, 10))
+        self.clear_button = ttk.Button(button_frame, text="清空列表", command=self._clear_results, width=12)
+        self.clear_button.pack(side=tk.LEFT, padx=(0, 15))
         
-        self.export_button = ttk.Button(button_frame, text="导出结果", command=self._export_results, width=10)
+        self.export_button = ttk.Button(button_frame, text="导出结果", command=self._export_results, width=12)
         self.export_button.pack(side=tk.LEFT)
     
     def _load_network_info(self):
